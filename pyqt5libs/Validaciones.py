@@ -104,6 +104,16 @@ class Validaciones(EntradaTexto):
         self.setMaximumWidth(50)
         self.setToolTip("Presione F2 para buscar")
 
+    def texto_ingresado(self):
+        """Texto actual sin espacios, sin convertirlo a número.
+
+        No usar ``value()`` para decidir si el campo está vacío: ``value()``
+        hace ``float(text)`` y con texto no numérico (por ejemplo una marca
+        escrita a mano) lanzaba ``ValueError`` antes de que ``valida()``
+        pudiera rechazarlo.
+        """
+        return (self.text() or '').strip()
+
     @inicializar_y_capturar_excepciones
     def keyPressEvent(self, event, *args, **kwargs):
         self.lastKey = event.key()
@@ -117,27 +127,31 @@ class Validaciones(EntradaTexto):
             # abre la búsqueda si el control tiene modelo y campo de retorno.
             # Si el usuario cancela, conserva el foco; si selecciona, valida y
             # recién entonces avanza al próximo widget.
-            if not self.value() and self.modelo is not None and self.campoRetorno is not None:
+            if not self.texto_ingresado() and self.modelo is not None and self.campoRetorno is not None:
                 self.busqueda(event)
                 if widget_eliminado(self):
                     return
-                if not self.value():
+                if not self.texto_ingresado():
                     self.setFocus()
                     return
-            self.valida()
+            if self.valida() is False:
+                self.setFocus()
+                return
             if self.proximoWidget:
                 self.proximoWidget.setFocus()
             return
 
         if event.key() == QtCore.Qt.Key_Tab:
-            if self.realiza_busqueda and not self.value():
+            if self.realiza_busqueda and not self.texto_ingresado():
                 self.busqueda(event)
                 if widget_eliminado(self):
                     return
-                if not self.value():
+                if not self.texto_ingresado():
                     self.setFocus()
                     return
-            self.valida()
+            if self.valida() is False:
+                self.setFocus()
+                return
             if self.proximoWidget:
                 self.proximoWidget.setFocus()
             return
@@ -178,15 +192,22 @@ class Validaciones(EntradaTexto):
     @inicializar_y_capturar_excepciones
     @reconnect_if_needed
     def valida(self, *args, **kwargs):
+        """Valida el código ingresado.
+
+        Devuelve ``False`` solo cuando la entrada numérica es inválida: el
+        llamador conserva el foco y el texto para que el usuario lo corrija.
+        Vacío o código no encontrado mantienen el comportamiento previo.
+        """
         if not self.text():
-            return
+            return True
         if self.largo != 0:
             self.setText(str(self.text()).zfill(self.largo))
         if self.solo_numeros:
             if not self.text().isnumeric():
                 Ventanas.showAlert("Sistema", "Campo permite unicamente numeros")
-                self.setText('')
-                return
+                self.valido = False
+                self.setStyleSheet("background-color: yellow")
+                return False
         #data = SQL().BuscaUno(self.tabla, self.campoRetorno, self.text())
         data = self.modelo.select().where(self.campoRetorno == self.text())
 
@@ -213,6 +234,7 @@ class Validaciones(EntradaTexto):
             self.setStyleSheet("background-color: yellow")
             #Ventanas.showAlert("Error", "Codigo no encontrado en el sistema")
         self.postvalida.emit()
+        return True
 
 class ValidaConNombre(QHBoxLayout):
 
