@@ -3,6 +3,7 @@ from ast import mod
 import datetime
 import decimal
 import logging
+from contextlib import nullcontext
 from functools import reduce
 
 from PyQt5 import QtCore
@@ -107,7 +108,12 @@ class UiBusqueda(Formulario):
     @reconnect_if_needed
     def CargaDatos(self, *args, **kwargs):
 
-        with db.connection_context():
+        contexto_db = (
+            db.connection_context()
+            if db is not None and db.is_closed()
+            else nullcontext()
+        )
+        with contexto_db:
             textoBusqueda = self.lineEdit.text()
 
             if not self.data:
