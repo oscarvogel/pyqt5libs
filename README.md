@@ -56,6 +56,26 @@ print(pyqt5libs.__version__)
 
 Los módulos históricos existentes serán ordenados progresivamente en módulos públicos documentados.
 
+### Exportar datos a CSV y XLSX
+
+Estas funciones se pueden usar sin abrir una ventana Qt.
+
+```python
+from pyqt5libs.spreadsheets import export_csv, export_xlsx
+
+personas = [{"id": 1, "nombre": "Ana"}, {"id": 2, "nombre": "José"}]
+export_csv("personas.csv", personas)
+export_xlsx("personas.xlsx", [[1, "Ana"], [2, "José"]], headers=["ID", "Nombre"])
+```
+
+Con diccionarios, las columnas siguen el orden en que aparecen las claves.
+Usá `headers` para seleccionar las claves y definir su orden. Las claves ausentes
+dejan celdas vacías. Con listas o tuplas, cada fila debe tener tantos valores
+como encabezados. Si no hay filas, se conservan los encabezados indicados.
+
+El CSV se escribe en UTF-8 y conserva el texto original. Para generar XLSX se
+usa XlsxWriter, que ya forma parte de las dependencias del paquete.
+
 ## Requisitos
 
 - Python 3.8 o superior
